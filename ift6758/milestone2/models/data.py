@@ -9,15 +9,15 @@ FEATURES_PATH = REPO_ROOT / "ift6758" / "milestone2" / "train_basic.pkl"
 TRAIN_SEASONS = [2016, 2017, 2018, 2019, 2020, 2021, 2022]
 
 
-def load_features(path=FEATURES_PATH, seasons=TRAIN_SEASONS) -> pd.DataFrame:
+def load_features(path=FEATURES_PATH, seasons=TRAIN_SEASONS, game_type ="02", reload = False) -> pd.DataFrame:
     path = Path(path)
 
     # Load the dataset if it already exists
-    if path.exists():
+    if path.exists() and reload == False:
         df = pd.read_pickle(path)
     else:
         # Build and save the dataset if it does not exist
-        df = build_dataset_q4(seasons)
+        df = build_dataset_q4(seasons, game_type=game_type)
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_pickle(path)
 
