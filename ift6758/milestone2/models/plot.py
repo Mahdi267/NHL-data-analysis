@@ -13,7 +13,7 @@ def to_percentile(proba):
     return rankdata(proba) / len(proba) * 100
 
 
-def roc_plot(y, probas: dict, ax=None):
+def roc_plot(y, probas: dict, ax=None, prefix = ""):
     # Create a new figure if no axis is provided
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
@@ -25,13 +25,13 @@ def roc_plot(y, probas: dict, ax=None):
 
     ax.set_xlabel("False positive rate")
     ax.set_ylabel("True positive rate")
-    ax.set_title("ROC curve")
+    ax.set_title(f"{prefix} ROC curve")
     ax.legend(loc="lower right")
     ax.grid(alpha=0.3)
     return ax
 
 
-def goal_rate_plot(y, probas: dict, n_bins: int = 20, ax=None):
+def goal_rate_plot(y, probas: dict, n_bins: int = 20, ax=None, prefix = ""):
     # Create a new figure if no axis is provided
     if ax is None:
         _, ax = plt.subplots(figsize=(7,5))
@@ -50,13 +50,13 @@ def goal_rate_plot(y, probas: dict, n_bins: int = 20, ax=None):
     ax.set_xlim(100, 0)  # highest probabilities on the left
     ax.set_xlabel("Shot probability model percentile")
     ax.set_ylabel("Goals / (Shots + Goals) (%)")
-    ax.set_title("Goal rate")
+    ax.set_title(f"{prefix} Goal rate")
     ax.legend()
     ax.grid(alpha=0.3)
     return ax
 
 
-def cumulative_goals_plot(y, probas: dict, ax=None):
+def cumulative_goals_plot(y, probas: dict, ax=None, prefix = ""):
     # Create a new figure if no axis is provided
     if ax is None:
         _, ax = plt.subplots(figsize=(7, 5))
@@ -74,13 +74,13 @@ def cumulative_goals_plot(y, probas: dict, ax=None):
     ax.set_ylim(0, 100)
     ax.set_xlabel("Shot probability model percentile")
     ax.set_ylabel("Proportion of goals (%)")
-    ax.set_title("Cumulative % of goals")
+    ax.set_title(f"{prefix} Cumulative % of goals")
     ax.legend()
     ax.grid(alpha=0.3)
     return ax
 
 
-def plot_calibration(y, probas: dict, n_bins: int = 10, ax=None):
+def plot_calibration(y, probas: dict, n_bins: int = 10, ax=None, prefix = ""):
     # Create a new figure if no axis is provided
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
@@ -89,7 +89,7 @@ def plot_calibration(y, probas: dict, n_bins: int = 10, ax=None):
     for name, proba in probas.items():
         CalibrationDisplay.from_predictions(y, proba, n_bins=n_bins, name=name, ax=ax)
 
-    ax.set_title("Reliability diagram")
+    ax.set_title(f"{prefix} Reliability diagram")
     ax.grid(alpha=0.3)
     return ax
 
@@ -111,7 +111,7 @@ def all_plot(y, probas: dict, out_dir: Path, prefix: str) -> dict:
 
     # Generate and save all plots
     for fig_name, plot_function in plot_functions.items():
-        ax = plot_function(y, probas)
+        ax = plot_function(y, probas, prefix=prefix)
         fig = ax.get_figure()
         fig.tight_layout()
         fig.savefig(out_dir / f"{prefix}_{fig_name}.png", dpi=150)

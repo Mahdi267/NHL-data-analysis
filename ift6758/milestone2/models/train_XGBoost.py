@@ -46,7 +46,6 @@ def question1(df):
     run.log_artifact(model_path, name=model_path.stem, type="model")
     # End run and ready for next run
     run.finish()
-
     
     roc = roc_plot(y_val,probas)
     
