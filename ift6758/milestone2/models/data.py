@@ -10,6 +10,14 @@ TRAIN_SEASONS = [2016, 2017, 2018, 2019, 2020, 2021, 2022]
 
 
 def load_features(path=FEATURES_PATH, seasons=TRAIN_SEASONS, game_type ="02", reload = False) -> pd.DataFrame:
+    """
+    Function to download or load dataset for the desired seasons and game_type, and convert event_type to bool
+    :param path: path of the downloaded dataset/where the dataset should be saved
+    :param seasons: list of seasons years (ex: [2021] for the 2021-2022 season)
+    :param game_type: "02" for regular season games or "03" for playoff games
+    :param reload: (bool) True to re-download the dataset, False to reuse the previously saved dataset (if existing)
+    :return:
+    """
     path = Path(path)
 
     # Load the dataset if it already exists
@@ -32,6 +40,14 @@ def split_data_train(
     validation_size: float = 0.2,
     seed: int = 42
 ):
+    """
+    splits data into training and validation sets
+    :param df_data: dataframe of data to split
+    :param features: features to keep in the dataset
+    :param validation_size: proportion of the dataset that will be used for validation
+    :param seed: seed for reploductibility
+    :return:
+    """
     # Remove rows with missing features from features list
     df = df_data.dropna(subset=features)
 
