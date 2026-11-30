@@ -16,9 +16,9 @@ def data_config(seasons,game_type,seed,val_ratio,X_train,y_train,X_val,y_val) ->
     """
     Returns a dict of everything needed to know which data a model saw.
 
-    :param seasons:
-    :param game_type:
-    :param seed:
+    :param seasons (list):
+    :param game_type (str):
+    :param seed (str):
     :param val_ratio:
     :param X_train:
     :param y_train:
@@ -33,8 +33,8 @@ def data_config(seasons,game_type,seed,val_ratio,X_train,y_train,X_val,y_val) ->
         "n_features": X_train.shape[1],
         "seed": seed,
         "validation_ratio": val_ratio,
-        "train_rows": len(X_train),
-        "val_rows": len(X_val),
+        "training_size": len(X_train),
+        "val_size": len(X_val),
         "train_goal_rate": float(y_train.mean()),
         "val_goal_rate": float(y_val.mean()),
         "train_rows_hash": rows_fingerprint(y_train),
