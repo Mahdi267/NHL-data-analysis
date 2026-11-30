@@ -99,6 +99,7 @@ def split_by_game(df, features, validation_size=VALIDATION_SIZE, seed=SEED):
     return train[features], val[features], train["is_goal"], val["is_goal"]
 
 # Function made with claude to register the final model in Wandb
+# If modified, also modify this function in train_baseline.py
 def register_model(artifact_name, collection, aliases):
     run = wandb.init(entity=WANDB_ENTITY, project=WANDB_PROJECT, name=f"register {artifact_name}", job_type="register")
     artifact = run.use_artifact(f"{WANDB_ENTITY}/{WANDB_PROJECT}/{artifact_name}:latest")
