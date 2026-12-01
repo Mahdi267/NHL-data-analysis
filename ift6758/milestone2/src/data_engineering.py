@@ -489,7 +489,7 @@ def numeric_advantage(dataframe: pd.DataFrame, penalty_types: list[str] = PENALT
 
 
 
-def compare_with_situation_code(shots: pd.DataFrame) -> tuple[float, pd.Series]:
+def compare_with_situation_code(shots: pd.DataFrame) -> pd.DataFrame:
     """
     Percentage of shots where the computed skaters match situationCode.
     """
@@ -498,9 +498,10 @@ def compare_with_situation_code(shots: pd.DataFrame) -> tuple[float, pd.Series]:
     shots["scorer_away"] = code.str[1].astype(int)
     shots["scorer_home"] = code.str[2].astype(int)
     shots["goalie_out"] = (code.str[0] == "0") | (code.str[3] == "0")
-    agree = (shots["home_skaters"] == shots["scorer_home"]) & (shots["away_skaters"] == shots["scorer_away"])
-    pct = 100 * agree.mean()
-    return pct
+    shots["agree"] = (shots["home_skaters"] == shots["scorer_home"]) & (
+        shots["away_skaters"] == shots["scorer_away"]
+    )
+    return shots[["season", "goalie_out", "agree"]]
 
 
 
@@ -509,7 +510,8 @@ if __name__ == "__main__":
     for season in [2016, 2017, 2018, 2019, 2020, 2021, 2022]:
         dataset = build_dataset_q4(seasons = [season])
         # dataset.to_pickle(f"q4_{season}.pkl")
-        accord_percentage.append({f"{season}": compare_with_situation_code(dataset)})
+        result = compare_with_situation_code(dataset)
+        accord_percentage.append({f"{season}": 100 * result["agree"].mean()})
     print(accord_percentage)
 
 """Notes:
