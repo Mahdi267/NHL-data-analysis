@@ -251,5 +251,4 @@ if __name__ == "__main__":
     roc,goal,cumulative,calibration = question1(features_df)
     roc,goal,cumulative,calibration = question2(features_df,roc,goal,cumulative,calibration)
     question3(features_df,roc,goal,cumulative,calibration)
-
     
