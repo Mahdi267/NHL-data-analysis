@@ -120,9 +120,18 @@ def qs3_2_3(df):
 
     return models
 
+# Same function as in train_mlp, can't import due to circular import
+def register_model(artifact_name, collection, aliases):
+    run = wandb.init(entity=WANDB_ENTITY, project=WANDB_PROJECT, name=f"register {artifact_name}", job_type="register")
+    artifact = run.use_artifact(f"{WANDB_ENTITY}/{WANDB_PROJECT}/{artifact_name}:latest")
+    run.link_artifact(artifact, target_path=f"wandb-registry-model/{collection}", aliases=aliases)
+    run.finish()
 
 if __name__ == "__main__":
     # Load the features and run the questions
     features_df = load_features()
     qs3_1(features_df)
     qs3_2_3(features_df)
+    #register_model("LR_distance", "logreg-distance", ["question3", "distance"])
+    #register_model("LR_angle", "logreg-angle", ["question3", "angle"])
+    #register_model("LR_distance_plus_angle", "logreg-distance-angle", ["question3", "distance-angle"])
