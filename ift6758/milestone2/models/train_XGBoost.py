@@ -111,7 +111,7 @@ def question2(df,roc,goal,cumulative,calibration):
     )
 
     # Train
-    clf = xgb.XGBClassifier(enable_categorical = True,random_state=SEED, learning_rate = 0.1, max_depth = 7, subsample=1.0)
+    clf = xgb.XGBClassifier(enable_categorical = True,random_state=SEED, **best_params)
     clf.fit(X_train, y_train)
 
     # Make predictions on the validation set
@@ -243,7 +243,7 @@ def question3(df,roc,goal,cumulative,calibration):
     )
 
     # Train
-    clf = xgb.XGBClassifier(enable_categorical = True,random_state=SEED, learning_rate = 0.1, max_depth = 7, subsample=1.0)
+    clf = xgb.XGBClassifier(enable_categorical = True,random_state=SEED, **best_params)
     clf.fit(X_train, y_train)
 
     # Make predictions on the validation set
