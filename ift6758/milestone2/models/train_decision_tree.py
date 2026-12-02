@@ -4,20 +4,15 @@
 import time
 
 import joblib
-import numpy as np
 import pandas as pd
 import wandb
-from bs4.builder import FAST
 from sklearn.compose import ColumnTransformer
-from sklearn.metrics import log_loss, roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier, export_text, plot_tree
 from pathlib import Path
 import matplotlib.pyplot as plt
-from tqdm.auto import tqdm
-from sklearn.model_selection import ParameterGrid, StratifiedKFold, cross_validate
 
 from ift6758.milestone2.models.data import load_features, split_data_train, TRAIN_SEASONS
 from ift6758.milestone2.models.train_baselines import (
