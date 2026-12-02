@@ -7,7 +7,16 @@ from ift6758.milestone2.models.data import load_features, split_data_train, REPO
 from ift6758.milestone2.models.train_baselines import SEED,VALIDATION_SIZE, WANDB_ENTITY, WANDB_PROJECT, MODEL_DIR, FIGURE_DIR
 from ift6758.milestone2.models.plot import roc_plot, goal_rate_plot, cumulative_goals_plot, plot_calibration
 from sklearn.preprocessing import OneHotEncoder
+from sklearn.metrics import roc_auc_score, log_loss, brier_score_loss
 
+best_params = {
+    "learning_rate": 0.03,
+    "max_depth": 7,
+    "n_estimators": 300,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 10,
+}
 
 def question1(df):
     #same dataset using only distance and angle features
@@ -44,6 +53,17 @@ def question1(df):
     model_path = MODEL_DIR / f"{name.replace(' ', '_').replace('+', 'plus')}.joblib"
     joblib.dump(clf, model_path)
     run.log_artifact(model_path, name=model_path.stem, type="model")
+
+    # Metrics on the validation set
+    p = probas["XGBoost baseline"]
+    run.log(
+        {
+            "val_auc": roc_auc_score(y_val, p),
+            "val_log_loss": log_loss(y_val, p),
+            "val_brier": brier_score_loss(y_val, p),
+        }
+    )
+    
     # End run and ready for next run
     run.finish()
     
@@ -81,6 +101,7 @@ def question2(df,roc,goal,cumulative,calibration):
         "game_type": "02",  # regular season
         "seed": SEED,
         "dataset": "build_dataset_q4",
+        **best_params,
     }
     # Set up tags for specific run
     tags = ["Question5.2", "XGBoost", "hyperparameter_tuning", "all_features"]
@@ -102,6 +123,16 @@ def question2(df,roc,goal,cumulative,calibration):
     model_path = MODEL_DIR / f"{name.replace(' ', '_').replace('+', 'plus')}.joblib"
     joblib.dump(clf, model_path)
     run.log_artifact(model_path, name=model_path.stem, type="model")
+    # Metrics on the validation set
+    p = probas["XGBoost hyperparameter tuning"]
+    run.log(
+        {
+            "val_auc": roc_auc_score(y_val, p),
+            "val_log_loss": log_loss(y_val, p),
+            "val_brier": brier_score_loss(y_val, p),
+        }
+    )
+
     # End run and ready for next run
     run.finish()
 
@@ -185,10 +216,10 @@ def question3(df,roc,goal,cumulative,calibration):
     X_train, X_val = encoding(X_train,X_val)
 
     # Feature selection
-    selection = ['game_seconds', 'period', 'y_coord', 'distance', 'angle',
+    selection = ['game_seconds', 'period', 'distance', 'angle',
        'time_from_last', 'distance_from_last', 'rebound', 'speed', 'backhand',
        'bat', 'deflected', 'slap', 'snap', 'tip-in', 'wrap-around', 'wrist',
-       'faceoff', 'giveaway', 'hit', 'missed-shot']
+       'faceoff', 'giveaway', 'hit', 'missed-shot','change_angle']
     X_train = X_train[selection]
     X_val = X_val[selection]
 
@@ -202,6 +233,7 @@ def question3(df,roc,goal,cumulative,calibration):
         "game_type": "02",  # regular season
         "seed": SEED,
         "dataset": "build_dataset_q4",
+        **best_params
     }
     # Set up tags for specific run
     tags = ["Question5.3", "XGBoost", "feature_selection"]
@@ -224,6 +256,14 @@ def question3(df,roc,goal,cumulative,calibration):
     joblib.dump(clf, model_path)
     run.log_artifact(model_path, name=model_path.stem, type="model")
     # End run and ready for next run
+    p = probas['XGBoost feature selection']
+
+    # Metrics on the validation set
+    run.log({
+        "val_auc": roc_auc_score(y_val, p),
+        "val_log_loss": log_loss(y_val, p),
+        "val_brier": brier_score_loss(y_val, p),
+    })
     run.finish()
 
     # Figures with all results
