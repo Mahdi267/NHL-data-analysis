@@ -81,7 +81,7 @@ def build_knn_pipeline(numeric_features=NUMERIC_FEATURES, categrical_features = 
 def train_knn(name, model, X_train, y_train, X_val, y_val, tags, register=False):
 
     # On renomme chaque paramètre avec le préfix "knn_" e.g.(knn_n_neighbors,knn_weights) for clarity
-    knn_params = {f"knn_{key}": value for key, value in model.named_steps["classifier"].get_params().items()}  # KNN: étape "classifier"
+    knn_params = {f"knn_{key}": value for key, value in model.named_steps["classifier"].get_params().items()}
     # Information on model configuration
     config = {
         "model": "KNeighborsClassifier",  # KNN
