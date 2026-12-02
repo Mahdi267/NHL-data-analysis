@@ -23,19 +23,19 @@ from sklearn.compose import make_column_selector as selector
 
 
 
-def knn(X_train, X_val, y_train, y_val, features, name):
+def knn(X_train, X_val, y_train, y_val, features, name, k=5):
 
+    # pipeline and feature transformer
     # code modified from sklearn documentation example
     numeric_transformer = Pipeline(
         steps=[("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())]
-    )
+    )  # transforms numerical features and applies standard scaler
 
     categorical_transformer = Pipeline(
         steps=[
             ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
-            #("selector", SelectPercentile(chi2, percentile=50)),
         ]
-    )
+    )  # one hot encoding of non-numeric features
 
     preprocessor = ColumnTransformer(
         transformers=[
@@ -44,9 +44,8 @@ def knn(X_train, X_val, y_train, y_val, features, name):
         ]
     )
     clf = Pipeline(
-        steps=[("preprocessor", preprocessor), ("classifier", KNeighborsClassifier())]
+        steps=[("preprocessor", preprocessor), ("classifier", KNeighborsClassifier(n_neighbors=k))]
     )
-
 
 
     # Wandb setup
@@ -60,74 +59,59 @@ def knn(X_train, X_val, y_train, y_val, features, name):
         "game_type": "02",  # regular season
         "seed": SEED,
         "dataset": "build_dataset_q4",
-        "k": 5
+        "k": k
     }
     # Set up tags for specific run
     tags = ["Question6", "knn"]
     # run wandb for that run
-    run = wandb.init(
+    with wandb.init(
         entity=WANDB_ENTITY, project=WANDB_PROJECT, name=name, tags=tags, config=config
-    )
+    ) as run:  # ends the run automatically at the end of the code block
 
-    clf.fit(X_train, y_train)
-    knn_probas = clf.predict_proba(X_val)
-    probas = {name:knn_probas[:,1]}
+        #  predicting the validation probabilites
+        clf.fit(X_train, y_train)
+        knn_probas = clf.predict_proba(X_val)
+        probas = {name:knn_probas[:,1]}
 
-    all_plot(y_val, probas, FIGURE_DIR, name)
+        # creating figures and metrics
+        metrics = {
+                **evaluate(clf,X_train,y_train,prefix="train"), # ** pour accomoder d'autre métrique au besoin
+                **evaluate(clf, X_val, y_val, prefix="val"),
+            }
+        new_name = name.replace(" ", "_").replace("=", "")
+        figures = all_plot(y_val, probas, out_dir=FIGURE_DIR, prefix=new_name)
 
-    #run.log({"accuracy": accuracy_score(y_val,probas[name])})
+        # Send everything to wandb
+        run.log(
+            {
+                **metrics,
+                **{
+                    f"fig_{fig_name}": wandb.Image(fig)
+                    for fig_name, fig in figures.items()
+                },
+            }
+        )
+        plt.close("all")
 
-    # sending figures and metrics to wandb:
+        # Save the model on disk, then upload it as a wandb artifact
+        """MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        model_path = MODEL_DIR / f"{name.replace(' ', '_').replace('+', 'plus')}.joblib"
+        joblib.dump(clf, model_path)
+        run.log_artifact(model_path, name=model_path.stem, type="model")"""
 
-    metrics = {
-            **evaluate(clf,X_train,y_train,prefix="train"), # ** pour accomoder d'autre métrique au besoin
-            **evaluate(clf, X_val, y_val, prefix="val"),
-        }
-    new_name = name.replace(" ", "_").replace("=", "")
-    figures = all_plot(y_val, probas, out_dir=FIGURE_DIR, prefix=new_name)
-
-    # Send everything to wandb
-    run.log(
-        {
-            **metrics,
-            **{
-                f"fig_{fig_name}": wandb.Image(fig)
-                for fig_name, fig in figures.items()
-            },
-        }
-    )
-    plt.close("all")
-
-    # Save the model on disk, then upload it as a wandb artifact
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    model_path = MODEL_DIR / f"{name.replace(' ', '_').replace('+', 'plus')}.joblib"
-    joblib.dump(clf, model_path)
-    run.log_artifact(model_path, name=model_path.stem, type="model")
-    # End run and ready for next run
-    run.finish()
+    return clf, probas
 
 
 
 if __name__ == "__main__" :
+
+    # load dataframe
     df = load_features()
 
-    print(df.columns)
-
-    features = ['period', 'period_type', 'time_in_period', 'x_coord', 'y_coord',
-                'shot_type', 'home_defending_side', 'empty_net', 'distance', 'angle',
-                'home_skaters', 'away_skaters', 'num_adv_seconds', 'last_event_type',
-                'last_x_coord', 'last_y_coord', 'time_from_last', 'distance_from_last',
-                'rebound', 'change_angle', 'speed', 'is_goal']  # 'event_type',
-    # reduced_features = ['x_coord', 'y_coord', 'distance', 'angle', 'rebound', 'empty_net', 'speed', 'num_adv_seconds']
-    # features = reduced_features #['x_coord', 'y_coord', 'distance', 'angle']
-
-    # keep only features and empty net
-    # df = df[features]
-
     # split into training and validation sets:
-    X_train, X_val, y_train, y_val = split_data_train(df, features, seed=SEED, validation_size=VALIDATION_SIZE)
-    print(X_train.columns)
+    X_train, X_val, y_train, y_val = split_data_train(df, FEATURES, seed=SEED, validation_size=VALIDATION_SIZE)
 
-    name = "KNN_basic"
+    k = 5  # number of neighbors for knn
+    name = "KNN_test"  # name of the run on wandb
 
-    knn(X_train, X_val, y_train, y_val, features, name)
+    knn(X_train, X_val, y_train, y_val, FEATURES, name, k)
