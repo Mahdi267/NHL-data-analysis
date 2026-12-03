@@ -216,10 +216,10 @@ def question3(df,roc,goal,cumulative,calibration):
     X_train, X_val = encoding(X_train,X_val)
 
     # Feature selection
-    selection = ['game_seconds', 'period', 'distance', 'angle',
-       'time_from_last', 'distance_from_last', 'rebound', 'speed', 'backhand',
-       'bat', 'deflected', 'slap', 'snap', 'tip-in', 'wrap-around', 'wrist',
-       'faceoff', 'giveaway', 'hit', 'missed-shot','change_angle']
+    selection = ['game_seconds', 'period', 'x_coord', 'y_coord', 'distance', 'angle',
+                 'time_from_last', 'rebound', 'speed', 'backhand', 'deflected', 'slap',
+                 'snap', 'tip-in', 'wrap-around', 'wrist', 'faceoff', 'giveaway', 'hit',
+                 'missed-shot', 'shot-on-goal',]
     X_train = X_train[selection]
     X_val = X_val[selection]
 

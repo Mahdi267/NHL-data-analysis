@@ -25,7 +25,7 @@ from ift6758.milestone2.src.data_wandb import evaluate, data_config
 NUMERIC_FEATURES = [
     "game_seconds", "period", "x_coord", "y_coord", "distance", "angle",
     "last_x_coord", "last_y_coord", "time_from_last", "distance_from_last",
-    "rebound", "change_angle", "speed", "empty_net",
+    "rebound", "change_angle", "speed", "empty_net", 
 ]
 # GridSearch values
 PARAM_GRID = {
