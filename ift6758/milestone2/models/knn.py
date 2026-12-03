@@ -125,4 +125,5 @@ if __name__ == "__main__" :
     k = 5  # number of neighbors for knn
     name = "KNN_test"  # name of the run on wandb
 
+    # create model:
     knn(X_train, X_val, y_train, y_val, FEATURES, name, k)

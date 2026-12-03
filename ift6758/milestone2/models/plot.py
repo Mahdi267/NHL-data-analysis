@@ -1,3 +1,4 @@
+# Functions to  plot the figures from task 5 and onwards
 # Assisted by Claude to find some specific matplotlib and numpy functions
 
 from pathlib import Path
@@ -95,6 +96,14 @@ def plot_calibration(y, probas: dict, n_bins: int = 10, ax=None, prefix = ""):
 
 
 def all_plot(y, probas: dict, out_dir: Path, prefix: str) -> dict:
+    """
+    plot the 4 figures with the results from all the models
+    :param y: real labels
+    :param probas: dict of model names as keys and predicted probabilities as values
+    :param out_dir:
+    :param prefix:
+    :return:
+    """
     # Create the output directory if it does not exist
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

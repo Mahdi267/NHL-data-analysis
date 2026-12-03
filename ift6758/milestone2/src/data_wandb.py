@@ -1,3 +1,4 @@
+# task 4.5
 import hashlib
 import pandas as pd
 from sklearn.metrics import log_loss, roc_auc_score
