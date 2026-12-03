@@ -55,10 +55,16 @@ MODELS = {
     "LR_distance":{"collection": "logreg-distance","features": ["distance"],"prepare": None},
     "LR_angle":{"collection": "logreg-angle","features": ["angle"],"prepare": None},
     "LR_distance_plus_angle": {"collection": "logreg-distance-angle",     "features": ["distance", "angle"], "prepare": None},
-    "XGBoost":{"collection": "xgb_hyperparameter_tuning", "features": XGB_FEATURES,"prepare": prepare_xgb},
+    "XGBoost":{"collection": "xgb_hyperparameter_tuning", "alias": "v0", "features": XGB_FEATURES,"prepare": prepare_xgb},
     "Decision_tree":{"collection": "DT_GridSarch","features": DT_FEATURES,"prepare": None},
     # pour le fun
     "MLP":{"collection": "mlp-best","features": MLP_FEATURES,"prepare": None},
+}
+
+# Task 8: TabFM predictions already computed on GPU (run 7er7h4ck)
+TABFM_ARTIFACTS = {
+    "02": "TabFM_task8_regular_predictions:v0",
+    "03": "TabFM_task8_playoffs_predictions:v0",
 }
 
 def predict_test(run, name, spec, game_type):
@@ -71,7 +77,7 @@ def predict_test(run, name, spec, game_type):
     :return:
     """
     # Loads final from wnadb registry
-    model = load_from_registry(run, spec["collection"])
+    model = load_from_registry(run, spec["collection"], spec.get("alias", "latest"))
     # Get test data 2023/2024
     df_test = load_test(game_type)
     # solution de CLAUDE pour l'index de XGBoost après prepare
@@ -81,6 +87,27 @@ def predict_test(run, name, spec, game_type):
     # prediction
     proba = model.predict_proba(X_test)[:, 1]
     save_test_predictions_2_csv(df_test, X_test, proba, name, game_type)
+
+
+def load_tabfm_predictions(run, game_type):
+    """
+    Get TabFM predictions from wandb and save them in the same format as the other models
+    :param run: wandb run
+    :param game_type: "02" for regular season, "03" for playoffs
+    :return:
+    """
+    artifact = run.use_artifact(TABFM_ARTIFACTS[game_type])
+    csv_path = next(Path(artifact.download()).glob("*.csv"))
+    tabfm = pd.read_csv(csv_path)
+
+    # TabFM csv only has a row index, so we take game_id and event_id from the test set in the same order
+    df_test = load_test(game_type).reset_index(drop=True)
+    assert len(tabfm) == len(df_test), "TabFM and test set don't have the same number of rows"
+    assert (tabfm["is_goal"].values == df_test["is_goal"].values).all(), "TabFM rows are not in the test set order"
+
+    out = df_test[["game_id", "event_id", "is_goal"]].copy()
+    out["proba"] = tabfm["proba"].values
+    out.to_csv(PREDICTIONS_DIR / f"TabFM_{game_type}.csv", index=False)
 
 def metrics_table(merged, model_names):
     """
@@ -117,11 +144,29 @@ def combine_predictions(game_type, model_names=MODELS):
     return merged
 
 if __name__ == "__main__":
-    run = wandb.init(entity=WANDB_ENTITY, project=WANDB_PROJECT, name="test Q7", job_type="test")
-    names = list(MODELS)
+    #run = wandb.init(entity=WANDB_ENTITY, project=WANDB_PROJECT, name="test Q7", job_type="test")
+    #names = list(MODELS)
+    #for game_type in ["02", "03"]:
+    #    for name, spec in MODELS.items():
+    #        predict_test(run,name, spec, game_type)
+    #
+    #    merged = combine_predictions(game_type, names)
+    #    table = metrics_table(merged, names)
+    #    print(game_type, len(merged), "\n", table)
+    #    run.log({f"metrics_{game_type}": wandb.Table(dataframe=table)})
+    #
+    #    probas = {name: merged[name] for name in names}
+    #    figs = all_plot(merged["is_goal"], probas, FIGURE_DIR, f"q7_test_{game_type}")
+    #    run.log({f"{game_type}_{k}": wandb.Image(f) for k, f in figs.items()})
+    #run.finish()
+    run = wandb.init(
+        entity=WANDB_ENTITY, project=WANDB_PROJECT, name="test Q8", job_type="test"
+    )
+    names = list(MODELS) + ["TabFM"]
     for game_type in ["02", "03"]:
         for name, spec in MODELS.items():
-            predict_test(run,name, spec, game_type)
+            predict_test(run, name, spec, game_type)
+        load_tabfm_predictions(run, game_type)
 
         merged = combine_predictions(game_type, names)
         table = metrics_table(merged, names)
@@ -129,6 +174,8 @@ if __name__ == "__main__":
         run.log({f"metrics_{game_type}": wandb.Table(dataframe=table)})
 
         probas = {name: merged[name] for name in names}
-        figs = all_plot(merged["is_goal"], probas, FIGURE_DIR, f"q7_test_{game_type}")
+        figs = all_plot(
+            merged["is_goal"], probas, FIGURE_DIR, f"q8_test_{game_type}"
+        )
         run.log({f"{game_type}_{k}": wandb.Image(f) for k, f in figs.items()})
     run.finish()
