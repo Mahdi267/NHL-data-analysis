@@ -24,6 +24,17 @@ from sklearn.compose import make_column_selector as selector
 
 
 def knn(X_train, X_val, y_train, y_val, features, name, k=5):
+    """
+    trains a KNN and saves the run to wandb
+    :param X_train: training features
+    :param X_val: validation features
+    :param y_train: training labels
+    :param y_val:  validation labels
+    :param features: features to include in model
+    :param name:  name of the model
+    :param k: number of neighbors to use
+    :return: the model and validation predictions
+    """
 
     # pipeline and feature transformer
     # code modified from sklearn documentation example
