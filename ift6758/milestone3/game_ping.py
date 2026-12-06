@@ -1,0 +1,124 @@
+# Code for Task 1 : the function that pings games (returns new shot events, and also updated game info)
+
+
+import requests
+import numpy as np
+
+import pandas as pd
+
+from ift6758.milestone2.src.data_engineering import angles_will
+
+
+
+def game_ping(game_id, last_event_id = -1):
+    """
+    Function that returns updated game info and new shot events
+    :param game_id: id of the game to ping
+    :param last_event_id: id of the last shot event seen by the caller : only return events after this id. -1 returns all shot events of the game
+    :return: a dict that includes team names, current score, time left in period, etc, and a list of new shot events
+    dict has keys 'homeTeam_name', 'awayTeam_name', 'home_score', 'away_score', 'period', 'period_time', 'last_event_id' and 'shots'.
+    'shots' is a df of shot events which include features 'distance', 'angles', 'empty_net', 'attacker'
+    """
+
+    if last_event_id is None:
+        last_event_id = -1
+
+    # get play by play from NHL API
+    response = requests.get(f"https://api-web.nhle.com/v1/gamecenter/{game_id}/play-by-play", timeout=30)
+
+    # Change error message?
+    if str(response.status_code) != "200":
+                # A status_code other than 200 means it was unsuccessful,
+                # return status_code immediately
+                return response.status_code
+
+    game = response.json()
+
+    # creating the dict
+    ping = {}
+
+    # adding the game info:
+    # Build the team names
+    ping["home_team"] = game["homeTeam"]["placeName"]["default"] + " " + game["homeTeam"]["commonName"]["default"]
+    ping["away_team"] = game["awayTeam"]["placeName"]["default"] + " " + game["awayTeam"]["commonName"]["default"]
+
+    # adding the period and time left in period
+    ping["period"] = game["periodDescriptor"]["number"]
+    ping["period_time"] = game["clock"]["timeRemaining"]
+
+    # normalizing the df
+    df_data = pd.json_normalize(game, "plays",  ["id", "season", ["homeTeam", "id"], ["homeTeam", "abbrev"], ["awayTeam", "id"], ["awayTeam", "abbrev"]])
+
+    # add the home score and away score to the ping dict (using the info from the last goal event)
+    last_goal = (df_data[df_data["typeDescKey"].isin(["goal"])]).iloc[-1]
+    ping["home_score"] = last_goal["details.homeScore"]
+    ping["away_score"] = last_goal["details.awayScore"]
+
+    # remove events that are not shots or goals AND after last_event_id
+    shots = df_data[(df_data["typeDescKey"].isin(["goal", "shot-on-goal"])) & (df_data["eventId"] > last_event_id)].copy()
+    """ Note : Despite event ids not being chronological according to the game clock, 
+        I found no instance of shots occurring after another shot with a higher game id.
+        And assuming that event ids are chronological according to input time, this shouldn't be an issue.
+    """
+
+    # add the event_id of the last shot event treated as the new 'last_event_id'
+    ping['last_event_id'] = shots.iloc[-1]["eventId"]
+
+    # create event columns 'empty_net', 'is_goal', 'distance' and 'angle'
+    # empty net:
+    shots['empty_net'] = df_data["details.goalieInNetId"].isna()
+
+    # which team the shot belongs to: 'home' or 'away'
+    # this could also be a binary variable if prefered
+    print(df_data["homeTeam.id"][0])
+    shots["attacker"] = np.where(shots["details.eventOwnerTeamId"] == df_data["homeTeam.id"][0], "home", "away")
+
+    # calling function that adds distance and angles
+    # renaming columns because angles_will expects certain names
+    shots = shots.rename(columns={
+        "id": "game_id",
+        "homeTeam.id": "homeTeam_id",
+        "eventId": "event_id",
+        "season": "season",
+        "situationCode": "situation_code",
+        "periodDescriptor.number": "period",
+        "timeInPeriod": "time",
+        "details.shootingPlayerId": "shooter_id",
+        "details.scoringPlayerId": "scorer_id",
+        "typeDescKey": "event_type",
+        "details.xCoord": "x_coord",
+        "details.yCoord": "y_coord",
+        "details.goalieInNetId": "goalie_id",
+        "details.shotType": "shot_type",
+        "details.eventOwnerTeamId": "team_id",
+        "shooterName": "player",
+        "shooterLastName": "player_last_name",
+        "goalieName": "goalie",
+        "goalieLastName": "goalie_last_name"
+    })
+    shots = angles_will(shots)
+
+    # adding is_goal
+    shots["is_goal"] = (shots["event_type"] == "goal")
+
+    # only keep wanted columns
+    final_columns = [
+        "distance",
+        "angle",
+        "empty_net",
+        "is_goal",
+        "attacker",
+    ]
+
+    ping["shots"] = shots[final_columns].copy()
+
+    return ping
+
+
+if __name__ == "__main__":
+
+    # test
+    current_game = 2026020465
+    last_event = 835  # first period: 435
+    ping = game_ping(current_game, last_event)
+    print(ping)
