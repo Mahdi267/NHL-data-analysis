@@ -9,7 +9,7 @@ import pandas as pd
 from ift6758.milestone2.src.data_engineering import angles_will
 
 
-
+# uses pieces of code from milestone 1 and 2
 def game_ping(game_id, last_event_id = -1):
     """
     Function that returns updated game info and new shot events
@@ -50,9 +50,14 @@ def game_ping(game_id, last_event_id = -1):
     df_data = pd.json_normalize(game, "plays",  ["id", "season", ["homeTeam", "id"], ["homeTeam", "abbrev"], ["awayTeam", "id"], ["awayTeam", "abbrev"]])
 
     # add the home score and away score to the ping dict (using the info from the last goal event)
-    last_goal = (df_data[df_data["typeDescKey"].isin(["goal"])]).iloc[-1]
-    ping["home_score"] = last_goal["details.homeScore"]
-    ping["away_score"] = last_goal["details.awayScore"]
+    last_goal = (df_data[df_data["typeDescKey"].isin(["goal"])])
+    # if no goals have been scored yet in the game
+    if last_goal.shape[0] < 1:
+        print("No goal found")
+        ping["home_score"] = 0
+        ping["away_score"] = 0
+    ping["home_score"] = last_goal.iloc[-1]["details.homeScore"]
+    ping["away_score"] = last_goal.iloc[-1]["details.awayScore"]
 
     # remove events that are not shots or goals AND after last_event_id
     shots = df_data[(df_data["typeDescKey"].isin(["goal", "shot-on-goal"])) & (df_data["eventId"] > last_event_id)].copy()
@@ -60,18 +65,27 @@ def game_ping(game_id, last_event_id = -1):
         I found no instance of shots occurring after another shot with a higher game id.
         And assuming that event ids are chronological according to input time, this shouldn't be an issue.
     """
+    print(shots)
 
     # add the event_id of the last shot event treated as the new 'last_event_id'
-    ping['last_event_id'] = shots.iloc[-1]["eventId"]
+    # first check that there has been at least one new shot event
+    if shots.shape[0] < 1 :
+        print("No new shot events found")
+        ping['last_event_id'] = last_event_id
+    else:
+        ping['last_event_id'] = shots.iloc[-1]["eventId"]
+    print("No2" + str(shots))
 
     # create event columns 'empty_net', 'is_goal', 'distance' and 'angle'
     # empty net:
-    shots['empty_net'] = df_data["details.goalieInNetId"].isna()
+    shots['empty_net'] = shots["details.goalieInNetId"].isna()
+    print("No3" + str(shots))
 
     # which team the shot belongs to: 'home' or 'away'
     # this could also be a binary variable if prefered
-    print(df_data["homeTeam.id"][0])
+    #print(df_data["homeTeam.id"][0])
     shots["attacker"] = np.where(shots["details.eventOwnerTeamId"] == df_data["homeTeam.id"][0], "home", "away")
+    print("No4" + str(shots))
 
     # calling function that adds distance and angles
     # renaming columns because angles_will expects certain names
@@ -97,6 +111,7 @@ def game_ping(game_id, last_event_id = -1):
         "goalieLastName": "goalie_last_name"
     })
     shots = angles_will(shots)
+    print("No5" + str(shots))
 
     # adding is_goal
     shots["is_goal"] = (shots["event_type"] == "goal")
