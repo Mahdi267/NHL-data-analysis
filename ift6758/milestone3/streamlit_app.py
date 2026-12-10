@@ -7,10 +7,11 @@ from streamlit import cache_data
 
 from game_ping import game_ping
 
+
 st.title('Hockey Visualisation App')
 
-
-# choosing model (can be changed later)
+# choosing model
+# Todo: could be changed to use selectbox instead
 workspace = st.text_input('Workspace')
 model = st.text_input('Model')
 version = st.text_input('Version')
@@ -22,14 +23,15 @@ if st.button('Load model'):
 # choosing game id:
 game_id = st.text_input('Game ID')
 
-# initalising the last event id at -1  (using st.session_state so that it stays the same when you ping it
+# if st.session_state variables dont exist yet, initialize them
+# initalizing the last event id at -1  (using st.session_state so that it stays the same when you ping it)
 if 'last_event_id' not in st.session_state:
     st.session_state.last_event_id = -1
 if 'shot_table' not in st.session_state:
     st.session_state.shot_table = pd.DataFrame()
 if 'game_id' not in st.session_state:
     st.session_state.game_id = 0
-st.session_state.last_event_id
+
 # Ping game: update shots and info
 if st.button('Ping game'):
     # if the game id changes, need to update the session_states
@@ -41,10 +43,9 @@ if st.button('Ping game'):
     info = game_ping(game_id, st.session_state.last_event_id )
 
     st.session_state.last_event_id = info['last_event_id']  # updating the last event seen
-    st.session_state.last_event_id
 
     # for debugging
-    info
+    #info
 
     # Team names:
     st.write("Game " + str(game_id) + ": " + info['home_team'] + " vs " + info['away_team'])
@@ -52,13 +53,13 @@ if st.button('Ping game'):
     # Show period and time left in period
     st.write("Period " + str(info['period']) + "    -   " + str(info['period_time']) + " left")
 
-
+    # giving info['shots'] a new name to make writing it faster
     new_shots = info['shots']
 
     # TODO: get the goal probability from the model and add it to info['shots']
     new_shots['xgoal'] = new_shots["is_goal"].astype(int)  # replace by correct values
 
-
+    # Trying to create a shot event name that is "[team name] [shot/goal]" and would be the first column of the table
     #new_shots['event'] = np.where(new_shots['attacker']=='home', info['home_team'], info['away_team'])
     new_shots['event'] = np.where(new_shots['is_goal'], 'Goal', 'Shot on goal')
 
@@ -66,14 +67,17 @@ if st.button('Ping game'):
     st.session_state.shot_table = pd.concat([st.session_state.shot_table, new_shots.copy()])
     #st.session_state.shot_table = new_shots.copy()
 
+    # showing the expected goals for each team
+    # still need to add the actual goals in parenthesis
     left_column, right_column = st.columns(2)
     left_column.metric(info['home_team'] + " xG (actual)", np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['xgoal']))
     right_column.metric(info['away_team'] + " xG (actual)", np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['xgoal']))
 
-    # table
+    # showing the table of shot events
+    # reformat to resemble the instructions example?
     st.table(info['shots'])
 
-    st.table(st.session_state.shot_table)
+    #st.table(st.session_state.shot_table)
 
 
 #last_event_id = info['last_event_id']
