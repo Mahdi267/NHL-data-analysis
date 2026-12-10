@@ -161,7 +161,7 @@ def grid_search_log(search: GridSearchCV,seasons,gametype,seed,val_ratio,X_train
         tags=["Question6", "DecisionTree", "gridsearch"],
         config={
             "param_grid": PARAM_GRID,
-            "cv_folds": 5,
+            "cv_folds": 10,
             "scoring": "neg_log_loss",
             **data_config(
                 seasons=seasons,
