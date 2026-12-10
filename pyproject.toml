@@ -20,6 +20,7 @@ dependencies = [
     "wandb",
     "xgboost",
     "python-dotenv>=1.2.3",
+    "streamlit>=1.65.0",
 ]
 
 [project.optional-dependencies]
