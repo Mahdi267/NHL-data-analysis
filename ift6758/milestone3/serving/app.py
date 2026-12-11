@@ -25,7 +25,7 @@ MODELS_DIR = Path(os.environ.get("MODELS_DIR", REPO_ROOT / "models"))
 # This is for the default model if wewant to instaure that in docker
 DEFAULT_WORKSPACE = os.environ.get("DEFAULT_WORKSPACE")
 DEFAULT_MODEL = os.environ.get("DEFAULT_MODEL")
-DEFAULT_VERSION = os.environ.get("DEFAULT_VERSION", "latest")
+DEFAULT_VERSION = os.environ.get("DEFAULT_VERSION", "v0")
 
 app = Flask(__name__)
 
