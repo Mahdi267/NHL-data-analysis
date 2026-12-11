@@ -20,8 +20,7 @@ dependencies = [
     "wandb",
     "xgboost",
     "python-dotenv>=1.2.3",
-    "flask>=3.1.3",
-    "waitress>=3.0.2",
+    "streamlit>=1.65.0",
 ]
 
 [project.optional-dependencies]
