@@ -21,6 +21,8 @@ dependencies = [
     "xgboost",
     "python-dotenv>=1.2.3",
     "streamlit>=1.65.0",
+    "gunicorn>=27.0.1",
+    "waitress>=3.0.2",
 ]
 
 [project.optional-dependencies]
