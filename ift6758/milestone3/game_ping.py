@@ -56,8 +56,9 @@ def game_ping(game_id, last_event_id = -1):
         print("No goal found")
         ping["home_score"] = 0
         ping["away_score"] = 0
-    ping["home_score"] = last_goal.iloc[-1]["details.homeScore"]
-    ping["away_score"] = last_goal.iloc[-1]["details.awayScore"]
+    else:
+        ping["home_score"] = last_goal.iloc[-1]["details.homeScore"]
+        ping["away_score"] = last_goal.iloc[-1]["details.awayScore"]
 
     # remove events that are not shots or goals AND after last_event_id
     shots = df_data[(df_data["typeDescKey"].isin(["goal", "shot-on-goal"])) & (df_data["eventId"] > last_event_id)].copy()
