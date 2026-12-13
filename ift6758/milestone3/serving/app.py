@@ -85,7 +85,7 @@ def load_model(workspace: str, model: str, version: str):
     """
 
     global current_model, current_model_name
-    name = f"{workspace}/{model}:{version}"
+    name = f"{workspace}/{model}"
     # Check in model folder for existing folder
     folder = _local_dir(workspace, model, version)
     model_file = _find_model_file(folder)
@@ -97,7 +97,18 @@ def load_model(workspace: str, model: str, version: str):
         logger.info(f"{name} model could not be found, fetching from Wandb...")
         try:
             api = wandb.Api()  # Gets WANDB_API_KEY from environnement
-            artifact = api.artifact(name, type="model") # Fetchs the model in the artifact folder
+
+            collections = api.registries(
+                organization="jean-christophe-forget-universit-de-montr-al-org",
+                filter={"name": workspace}
+            ).collections(filter={"name": model})
+
+            collection = next(iter(collections), None)
+
+            artifact = next(
+                (a for a in collection.artifacts() if a.version == version or version in a.aliases),
+                None,
+            )
             artifact.download(root=str(folder)) # And downloads it in workspace folder
         except Exception as e:
             msg = f"{name} download failed: {e}. Current model : {current_model_name}"
