@@ -73,6 +73,8 @@ def game_ping(game_id, last_event_id = -1):
     if shots.shape[0] < 1 :
         print("No new shot events found")
         ping['last_event_id'] = last_event_id
+        ping['shots'] = pd.DataFrame()
+        return ping
     else:
         ping['last_event_id'] = shots.iloc[-1]["eventId"]
     print("No2" + str(shots))

@@ -90,58 +90,58 @@ if st.button('Ping game'):
         st.session_state.last_event_id = -1
         st.session_state.shot_table = pd.DataFrame()
 
-    info = game_ping(game_id, st.session_state.last_event_id )
+    info = game_ping(game_id, st.session_state.last_event_id)
 
-    st.session_state.last_event_id = info['last_event_id']  # updating the last event seen
+    if not info['shots'].empty:
 
-    # Team names:
-    st.header("Game " + str(game_id) + ": " + info['home_team'] + " vs " + info['away_team'])
+        st.session_state.last_event_id = info['last_event_id']  # updating the last event seen
 
-    # Show period and time left in period
-    st.write("Period " + str(info['period']) + "    -   " + str(info['period_time']) + " left")
+        # Team names:
+        st.header("Game " + str(game_id) + ": " + info['home_team'] + " vs " + info['away_team'])
 
-    # giving info['shots'] a new name to make writing it faster
-    new_shots = info['shots']
+        # Show period and time left in period
+        st.write("Period " + str(info['period']) + "    -   " + str(info['period_time']) + " left")
 
-    # Trying to create a shot event name that is "[team name] [shot/goal]" and would be the first column of the table
-    #new_shots['event'] = np.where(new_shots['attacker']=='home', info['home_team'], info['away_team'])
-    new_shots['event_name'] = np.where(new_shots['is_goal'], 'Goal', 'Shot on goal')
-    new_shots['event'] = np.where(new_shots['attacker']=='home', info['home_team'] + " " + new_shots['event_name'], info['away_team'] + " " + new_shots['event_name'])
+        # giving info['shots'] a new name to make writing it faster
+        new_shots = info['shots']
 
-    # get the goal probability from the model and add it to info['shots']
-    new_shots = server.predict(new_shots)
+        # shot event name that is "[team name] [shot/goal]" and would be the first column of the table
+        new_shots['event_name'] = np.where(new_shots['is_goal'], 'Goal', 'Shot on goal')
+        new_shots['team_event'] = np.where(new_shots['attacker']=='home', info['home_team'] + " " + new_shots['event_name'], info['away_team'] + " " + new_shots['event_name'])
 
-    # Adding the new shots to the table
-    st.session_state.shot_table = pd.concat([st.session_state.shot_table, new_shots.copy()])
-    #st.session_state.shot_table = new_shots.copy()
+        # get the goal probability from the model and add it to info['shots']
+        new_shots = server.predict(new_shots)
 
-    # showing the expected goals for each team
-    # calculate sum of expected goals (xG)
-    home_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['goal_proba']),1)
-    away_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['goal_proba']),1)
+        # Adding the new shots to the table
+        st.session_state.shot_table = pd.concat([st.session_state.shot_table, new_shots.copy()])
 
-    # Actual goals
-    home_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['is_goal'].astype(int))
-    away_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['is_goal'].astype(int))
+        # showing the expected goals for each team
+        # calculate sum of expected goals (xG)
+        home_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['goal_proba']),1)
+        away_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['goal_proba']),1)
 
-    left_column, right_column = st.columns(2)
-    left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", round(home_team_xg-home_team_actual,1))
-    right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", round(away_team_xg-away_team_actual,1))
+        # Actual goals
+        home_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['is_goal'].astype(int))
+        away_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['is_goal'].astype(int))
 
-    st.subheader("Data used for predictions (and predictions)")
+        left_column, right_column = st.columns(2)
+        left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", round(home_team_xg-home_team_actual,1))
+        right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", round(away_team_xg-away_team_actual,1))
 
-    # showing the table of shot events
-    columns = new_shots.columns.values
-    columns = np.delete(columns,[len(columns)-2,len(columns)-3])
-    columns = np.concatenate((['event'],columns))
-    new_shots = new_shots.loc[:,columns]
+        st.subheader("Data used for predictions (and predictions)")
 
-    index = new_shots.index
-    new_shots.index = ["Event " + str(x) for x in index]
+        # Cleaning the table
+        columns = st.session_state.shot_table.columns.values.tolist()
+        columns.remove('team_event')
+        columns.remove('event_name')
+        columns = np.concatenate((['team_event'],columns))
+        st.session_state.shot_table = st.session_state.shot_table.loc[:,columns]
 
-    st.table(new_shots)
-
-    # st.table(st.session_state.shot_table)
+        index = st.session_state.shot_table.index
+        st.session_state.shot_table.index = ["Event " + str(x) for x in index]
+        
+        # showing the table of shot events
+        st.table(st.session_state.shot_table)
 
 
 #last_event_id = info['last_event_id']
