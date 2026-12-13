@@ -53,19 +53,20 @@ st.title('Hockey Visualisation App')
 
 with st.sidebar:
     # choosing model
-    # Todo: could be changed to use selectbox instead
-    workspace = st.selectbox('Workspace',('model'))
-    model = st.selectbox('Model',('logreg-distance-angle','logreg-angle'))
-    version = st.selectbox('Version',('v0'))
+    workspace = st.selectbox('Workspace',('model')) # name of our registry
+    model = st.selectbox('Model',('logreg-distance-angle','logreg-angle','logreg-distance'))
+    version = st.selectbox('Version',('v0')) # only v0 for those models in our registry
     if st.button('Load model'):
-        # Todo: get the model by calling app.py
-        # do any model specific pretreatment if necessary?
+        # get the model by calling app.py
         with st.spinner("Downloading model..."):
             response = server.download_registry_model(workspace,model,version)
             result = response
 
         if result.get("success"):
             st.success(result.get("message", "Model loaded"))
+            st.session_state.last_event_id = -1
+            st.session_state.shot_table = pd.DataFrame()
+            st.session_state.game_id = 0
         else:
             st.error(result.get("message", "Download failed"))
 
@@ -107,8 +108,7 @@ if st.button('Ping game'):
     new_shots['event_name'] = np.where(new_shots['is_goal'], 'Goal', 'Shot on goal')
     new_shots['event'] = np.where(new_shots['attacker']=='home', info['home_team'] + " " + new_shots['event_name'], info['away_team'] + " " + new_shots['event_name'])
 
-    # TODO: get the goal probability from the model and add it to info['shots']
-    # new_shots['xgoal'] = new_shots["is_goal"].astype(int)  # replace by correct values
+    # get the goal probability from the model and add it to info['shots']
     new_shots = server.predict(new_shots)
 
     # Adding the new shots to the table
@@ -116,7 +116,7 @@ if st.button('Ping game'):
     #st.session_state.shot_table = new_shots.copy()
 
     # showing the expected goals for each team
-    # TODO: calculate sum of expected goals (xG)
+    # calculate sum of expected goals (xG)
     home_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['goal_proba']),1)
     away_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['goal_proba']),1)
 
@@ -125,8 +125,8 @@ if st.button('Ping game'):
     away_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['is_goal'].astype(int))
 
     left_column, right_column = st.columns(2)
-    left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", home_team_xg-home_team_actual)
-    right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", away_team_xg-away_team_actual)
+    left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", round(home_team_xg-home_team_actual,1))
+    right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", round(away_team_xg-away_team_actual,1))
 
     st.subheader("Data used for predictions (and predictions)")
 
