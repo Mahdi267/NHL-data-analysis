@@ -6,20 +6,68 @@ import numpy as np
 from streamlit import cache_data
 
 from game_ping import game_ping
+from serving_client import ServingClient
 
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+#----- Claude generated code to start flask app when starting streamlit app ----
+APP_DIR = Path("serving")
+
+def is_running(port=8000):
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+@st.cache_resource
+def start_server():
+    if is_running():
+        return None  # already started elsewhere
+
+    process = subprocess.Popen(
+        [sys.executable, "-m", "waitress", "--host=127.0.0.1", "--port=8000", "app:app"],
+        cwd=APP_DIR,
+    )
+
+    for _ in range(60):  # wait up to about 30 seconds
+        if is_running():
+            return process
+        if process.poll() is not None:
+            raise RuntimeError("Flask server crashed, check the terminal or flask.log")
+        time.sleep(0.5)
+
+    process.terminate()
+    raise RuntimeError("Flask server did not start in time")
+
+start_server()
+#-------------- End of Claude generated code -----------------------------------
+
+features = ['game_seconds', 'period', 'x_coord', 'y_coord', 'last_x_coord', 
+            'last_y_coord', 'time_from_last', 'distance_from_last', 'rebound', 
+            'change_angle', 'speed', 'shot_type', 'last_event_type']
+server = ServingClient(ip="127.0.0.1",port="8000")
 
 st.title('Hockey Visualisation App')
 
 with st.sidebar:
     # choosing model
     # Todo: could be changed to use selectbox instead
-    workspace = st.selectbox('Workspace',('Workspace1','Workspace2'))
-    model = st.selectbox('Model',('Model1','Model2'))
-    version = st.selectbox('Version',('Version1','Version2'))
+    workspace = st.selectbox('Workspace',('model'))
+    model = st.selectbox('Model',('logreg-distance-angle','logreg-angle'))
+    version = st.selectbox('Version',('v0'))
     if st.button('Load model'):
         # Todo: get the model by calling app.py
         # do any model specific pretreatment if necessary?
-        pass
+        with st.spinner("Downloading model..."):
+            response = server.download_registry_model(workspace,model,version)
+            result = response
+
+        if result.get("success"):
+            st.success(result.get("message", "Model loaded"))
+        else:
+            st.error(result.get("message", "Download failed"))
 
 # choosing game id:
 game_id = st.text_input('Game ID')
@@ -45,9 +93,6 @@ if st.button('Ping game'):
 
     st.session_state.last_event_id = info['last_event_id']  # updating the last event seen
 
-    # for debugging
-    #info
-
     # Team names:
     st.header("Game " + str(game_id) + ": " + info['home_team'] + " vs " + info['away_team'])
 
@@ -63,7 +108,8 @@ if st.button('Ping game'):
     new_shots['event'] = np.where(new_shots['attacker']=='home', info['home_team'] + " " + new_shots['event_name'], info['away_team'] + " " + new_shots['event_name'])
 
     # TODO: get the goal probability from the model and add it to info['shots']
-    new_shots['xgoal'] = new_shots["is_goal"].astype(int)  # replace by correct values
+    # new_shots['xgoal'] = new_shots["is_goal"].astype(int)  # replace by correct values
+    new_shots = server.predict(new_shots)
 
     # Adding the new shots to the table
     st.session_state.shot_table = pd.concat([st.session_state.shot_table, new_shots.copy()])
@@ -71,8 +117,8 @@ if st.button('Ping game'):
 
     # showing the expected goals for each team
     # TODO: calculate sum of expected goals (xG)
-    home_team_xg = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['xgoal'])
-    away_team_xg = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['xgoal'])
+    home_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['goal_proba']),1)
+    away_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['goal_proba']),1)
 
     # Actual goals
     home_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['is_goal'].astype(int))
@@ -85,17 +131,17 @@ if st.button('Ping game'):
     st.subheader("Data used for predictions (and predictions)")
 
     # showing the table of shot events
-    columns = info['shots'].columns.values
+    columns = new_shots.columns.values
     columns = np.delete(columns,[len(columns)-2,len(columns)-3])
     columns = np.concatenate((['event'],columns))
-    info['shots'] = info['shots'].loc[:,columns]
+    new_shots = new_shots.loc[:,columns]
 
-    index = info['shots'].index
-    info['shots'].index = ["Event " + str(x) for x in index]
+    index = new_shots.index
+    new_shots.index = ["Event " + str(x) for x in index]
 
-    st.table(info['shots'])
+    st.table(new_shots)
 
-    #st.table(st.session_state.shot_table)
+    # st.table(st.session_state.shot_table)
 
 
 #last_event_id = info['last_event_id']
