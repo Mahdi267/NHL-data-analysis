@@ -20,6 +20,6 @@ services:
       dockerfile: ift6758/milestone3/Dockerfile.serving
     image: ift6758/serving:latest
     ports:
-      - "8080:8080"
+      - "8080:8080"  # To be able to open logs in our navigator
     environment:
       WANDB_API_KEY: ${WANDB_API_KEY}

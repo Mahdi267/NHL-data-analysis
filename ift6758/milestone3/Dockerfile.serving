@@ -61,4 +61,4 @@ EXPOSE 8080
 
 WORKDIR /code/ift6758/milestone3/serving
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]
+CMD ["waitress-serve", "--listen=0.0.0.0:8080", "app:app"]
