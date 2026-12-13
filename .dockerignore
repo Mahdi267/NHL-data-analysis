@@ -1,0 +1,11 @@
+.git
+.venv
+.idea
+**/__pycache__
+models
+ift6758/data
+ift6758/llm_runs
+figures
+predictions
+wandb
+*.joblib

@@ -47,16 +47,18 @@ WORKDIR /code
 #       CMD <SHELL COMMAND>
 
 
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project
 
-# TODO: add code, optionally a default model if you want 
+COPY ift6758 ./ift6758
+RUN uv sync --locked --no-dev
 
+ENV PATH="/code/.venv/bin:$PATH" \
+    MODELS_DIR=/code/models \
+    FLASK_LOG=/code/flask.log
 
-# TODO: install libs
+EXPOSE 8080
 
+WORKDIR /code/ift6758/milestone3/serving
 
-# TODO: expose ports (or do this in docker-compose)
-
-
-# TODO: specify default command - this is not required because you can always specify the command
-# either with the docker run command or in the docker-compose file
-
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]

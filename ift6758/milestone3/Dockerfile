@@ -48,15 +48,18 @@ WORKDIR /code
 
 
 
-# TODO: add code, optionally a default model if you want 
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project
 
+COPY ift6758 ./ift6758
+RUN uv sync --locked --no-dev
 
-# TODO: install libs
+ENV PATH="/code/.venv/bin:$PATH" \
+    SERVING_URL=http://serving:8080
 
+EXPOSE 8501
 
-# TODO: expose ports (or do this in docker-compose)
+WORKDIR /code/ift6758/milestone3
 
-
-# TODO: specify default command - this is not required because you can always specify the command
-# either with the docker run command or in the docker-compose file
-
+# Allow Streamlit to listen on all network interfaces of the container
+CMD ["streamlit", "run", "streamlit_app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
