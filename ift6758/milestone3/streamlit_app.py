@@ -14,8 +14,12 @@ import sys
 import time
 from pathlib import Path
 
+import os
+
 #----- Claude generated code to start flask app when starting streamlit app ----
 APP_DIR = Path("serving")
+
+SERVING_URL = os.environ.get("SERVING_URL")
 
 def is_running(port=8000):
     with socket.socket() as s:
@@ -41,13 +45,16 @@ def start_server():
     process.terminate()
     raise RuntimeError("Flask server did not start in time")
 
-start_server()
+if SERVING_URL is None:
+    start_server()
+    SERVING_URL = "http://127.0.0.1:8000"
+
 #-------------- End of Claude generated code -----------------------------------
 
 features = ['game_seconds', 'period', 'x_coord', 'y_coord', 'last_x_coord', 
             'last_y_coord', 'time_from_last', 'distance_from_last', 'rebound', 
             'change_angle', 'speed', 'shot_type', 'last_event_type']
-server = ServingClient(ip="127.0.0.1",port="8000")
+server = ServingClient(base_url=SERVING_URL)
 
 st.title('Hockey Visualisation App')
 
