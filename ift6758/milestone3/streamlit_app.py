@@ -99,16 +99,35 @@ if st.button('Ping game'):
         st.session_state.shot_table = pd.DataFrame()
 
     info = game_ping(game_id, st.session_state.last_event_id)
+    
+    # An invalid ID caused app to crash. This avoids that retruning error code. 
+    if not isinstance(info, dict):
+        st.error(f"Game not found (code {info}). Check the Game ID.")
+        st.stop()
+
+    # Team names:
+    st.header(
+        "Game "
+        + str(game_id)
+        + ": "
+        + info["home_team"]
+        + " vs "
+        + info["away_team"]
+    )
+
+    # Show period and time left in period
+    st.write(
+        "Period "
+        + str(info["period"])
+        + "    -   "
+        + str(info["period_time"])
+        + " left"
+    )
 
     if not info['shots'].empty:
 
         st.session_state.last_event_id = info['last_event_id']  # updating the last event seen
 
-        # Team names:
-        st.header("Game " + str(game_id) + ": " + info['home_team'] + " vs " + info['away_team'])
-
-        # Show period and time left in period
-        st.write("Period " + str(info['period']) + "    -   " + str(info['period_time']) + " left")
 
         # giving info['shots'] a new name to make writing it faster
         new_shots = info['shots']
