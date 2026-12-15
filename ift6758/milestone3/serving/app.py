@@ -156,20 +156,6 @@ def logs():
     response = {"logs": lines}
     return jsonify(response)
 
-
-# Test pour comprendre flask
-@app.route("/hello", methods=["GET"])
-def hello():
-    logger.info("This is a test")
-    return jsonify({"message": "Bonjour!"})
-
-
-@app.route("/echo", methods=["POST"])
-def echo():
-    json = request.get_json()
-    return jsonify({"données": json})
-
-
 @app.route("/download_registry_model", methods=["POST"])
 def download_registry_model():
     """
