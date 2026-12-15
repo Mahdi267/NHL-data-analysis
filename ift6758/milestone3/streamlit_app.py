@@ -80,7 +80,7 @@ with st.sidebar:
 # choosing game id:
 game_id = st.text_input('Game ID')
 
-# if st.session_state variables dont exist yet, initialize them
+# if st.session_state variables don't exist yet, initialize them
 # initalizing the last event id at -1  (using st.session_state so that it stays the same when you ping it)
 if 'last_event_id' not in st.session_state:
     st.session_state.last_event_id = -1
@@ -122,36 +122,33 @@ if st.button('Ping game'):
         # Adding the new shots to the table
         st.session_state.shot_table = pd.concat([st.session_state.shot_table, new_shots.copy()])
 
-        # showing the expected goals for each team
-        # calculate sum of expected goals (xG)
-        home_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['goal_proba']),1)
-        away_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['goal_proba']),1)
-
-        # Actual goals
-        home_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['is_goal'].astype(int))
-        away_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['is_goal'].astype(int))
-
-        left_column, right_column = st.columns(2)
-        left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", round(home_team_xg-home_team_actual,1))
-        right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", round(away_team_xg-away_team_actual,1))
-
-        st.subheader("Data used for predictions (and predictions)")
-
         # Cleaning the table
         columns = st.session_state.shot_table.columns.values.tolist()
         columns.remove('team_event')
         columns.remove('event_name')
-        columns = np.concatenate((['team_event'],columns))
-        st.session_state.shot_table = st.session_state.shot_table.loc[:,columns]
+        columns = np.concatenate((['team_event'], columns))
+        st.session_state.shot_table = st.session_state.shot_table.loc[:, columns]
 
-        index = st.session_state.shot_table.index
-        st.session_state.shot_table.index = ["Event " + str(x) for x in index]
-        
-        # showing the table of shot events
-        st.table(st.session_state.shot_table)
+    # showing the expected goals for each team
+    # calculate sum of expected goals (xG)
+    home_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['goal_proba']),1)
+    away_team_xg = round(np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['goal_proba']),1)
 
+    # Actual goals
+    home_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='home']['is_goal'].astype(int))
+    away_team_actual = np.sum(st.session_state.shot_table[st.session_state.shot_table["attacker"]=='away']['is_goal'].astype(int))
 
-#last_event_id = info['last_event_id']
+    left_column, right_column = st.columns(2)
+    left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", round(home_team_xg-home_team_actual,1))
+    right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", round(away_team_xg-away_team_actual,1))
 
+    st.subheader("Data used for predictions (and predictions)")
 
-# 2026020465
+    # Note: removed the event labeling because it was not behaving properly when reloading page several times.
+    # also, should the numbers be 1-n (increasing in increments of 1?)
+    #index = st.session_state.shot_table.index
+    #st.session_state.shot_table.index = ["Event " + str(x) for x in index]
+
+    # showing the table of shot events
+    st.table(st.session_state.shot_table)
+
