@@ -7,6 +7,7 @@ from streamlit import cache_data
 
 from game_ping import game_ping
 from serving_client import ServingClient
+from shot_map import shot_map
 
 import socket
 import subprocess
@@ -142,6 +143,13 @@ if st.button('Ping game'):
     left_column.metric(info['home_team'] + " xG (actual)", str(home_team_xg) + " (" + str(home_team_actual) + ")", round(home_team_xg-home_team_actual,1))
     right_column.metric(info['away_team'] + " xG (actual)", str(away_team_xg) + " (" + str(away_team_actual) + ")", round(away_team_xg-away_team_actual,1))
 
+    # Display of rink with shot map
+    st.subheader("Shot map")
+    st.write("Bonus : each pin is a shot, colored according to goal probability acording to model. "
+             "LStars are goals. Home team always attacks right for tidier display. "
+             " Hovering pins gives more deatils.")
+    st.plotly_chart(shot_map(st.session_state.shot_table, info['home_team'], info['away_team']))
+
     st.subheader("Data used for predictions (and predictions)")
 
     # Note: removed the event labeling because it was not behaving properly when reloading page several times.
@@ -149,6 +157,6 @@ if st.button('Ping game'):
     #index = st.session_state.shot_table.index
     #st.session_state.shot_table.index = ["Event " + str(x) for x in index]
 
-    # showing the table of shot events
-    st.table(st.session_state.shot_table)
+    # showing the table of shot events. Hide info for shot map
+    st.table(st.session_state.shot_table.drop(columns=["x_map", "y_map"], errors="ignore"))
 

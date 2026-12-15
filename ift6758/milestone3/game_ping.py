@@ -6,7 +6,7 @@ import numpy as np
 
 import pandas as pd
 
-from ift6758.milestone2.src.data_engineering import angles_will
+from ift6758.milestone2.src.data_engineering import add_shot_geometry
 
 
 # uses pieces of code from milestone 1 and 2
@@ -113,7 +113,12 @@ def game_ping(game_id, last_event_id = -1):
         "goalieName": "goalie",
         "goalieLastName": "goalie_last_name"
     })
-    shots = angles_will(shots)
+    shots = add_shot_geometry(shots.rename(columns={"homeTeam_id": "home_team_id","homeTeamDefendingSide": "home_defending_side",}))  # pour ne pas envoyer des radians, on va utiliser ca pour faire une map dans le streamlit
+    # This section is only necessary for shot mapping display in streamlit
+    # Team shoots on sameside on the display not to mix team shot
+    direction = shots["home_defending_side"].map({"left": 1, "right": -1})
+    shots["x_map"] = direction * shots["x_coord"]
+    shots["y_map"] = direction * shots["y_coord"]
     print("No5" + str(shots))
 
     # adding is_goal
@@ -126,6 +131,8 @@ def game_ping(game_id, last_event_id = -1):
         "empty_net",
         "is_goal",
         "attacker",
+        "x_map",
+        "y_map",
     ]
 
     ping["shots"] = shots[final_columns].copy()
