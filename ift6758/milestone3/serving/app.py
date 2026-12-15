@@ -35,9 +35,9 @@ app = Flask(__name__)
 
 # Ligne original avec un format pour l'heure et le niveau
 logging.basicConfig(
-    filename=LOG_FILE,
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[logging.FileHandler(LOG_FILE),logging.StreamHandler()],
 )
 
 logger = app.logger
