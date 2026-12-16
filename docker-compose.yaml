@@ -3,7 +3,7 @@
 services:
   streamlit:
     build:
-      context: ../..
+      context: .
       dockerfile: ift6758/milestone3/Dockerfile
     image: ift6758/streamlit:latest
     ports:
@@ -16,7 +16,7 @@ services:
 ###### IFT6758 only: uncomment below to add the serving container to your docker compose
   serving:
     build:
-      context: ../..
+      context: .
       dockerfile: ift6758/milestone3/Dockerfile.serving
     image: ift6758/serving:latest
     ports:
