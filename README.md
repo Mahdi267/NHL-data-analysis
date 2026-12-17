@@ -1,3 +1,10 @@
+# Milestone 3 :
+Some of the files for milestone 3 are under ift6758/milestone3 (including deployment.yaml, game_ping.py, etc.)
+
+
+
+
+# Milestone 1
 # How to use our code (manual section, LLM not included)
 
 Make sure to set up the environment before starting
