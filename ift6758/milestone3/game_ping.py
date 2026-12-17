@@ -66,7 +66,6 @@ def game_ping(game_id, last_event_id = -1):
         I found no instance of shots occurring after another shot with a higher game id.
         And assuming that event ids are chronological according to input time, this shouldn't be an issue.
     """
-    print(shots)
 
     # add the event_id of the last shot event treated as the new 'last_event_id'
     # first check that there has been at least one new shot event
@@ -77,18 +76,14 @@ def game_ping(game_id, last_event_id = -1):
         return ping
     else:
         ping['last_event_id'] = shots.iloc[-1]["eventId"]
-    print("No2" + str(shots))
 
     # create event columns 'empty_net', 'is_goal', 'distance' and 'angle'
     # empty net:
     shots['empty_net'] = shots["details.goalieInNetId"].isna()
-    print("No3" + str(shots))
 
     # which team the shot belongs to: 'home' or 'away'
     # this could also be a binary variable if prefered
-    #print(df_data["homeTeam.id"][0])
     shots["attacker"] = np.where(shots["details.eventOwnerTeamId"] == df_data["homeTeam.id"][0], "home", "away")
-    print("No4" + str(shots))
 
     # calling function that adds distance and angles
     # renaming columns because angles_will expects certain names
